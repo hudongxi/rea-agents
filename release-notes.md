@@ -709,6 +709,7 @@
 * **deno:** reuse section UTF-8 decoders ([#17363](https://github.com/hudongxi/rea-agents/issues/17363)) ([a80b6b7](https://github.com/hudongxi/rea-agents/commit/a80b6b79a93501161d5353fe1f8617bd26efc740))
 * **deno:** share embedded module region projection ([#16781](https://github.com/hudongxi/rea-agents/issues/16781)) ([f330848](https://github.com/hudongxi/rea-agents/commit/f3308487e9e418d699662cc02b05e01d3f26c3d2))
 * **deno:** share extracted text assertions in verifier ([#16151](https://github.com/hudongxi/rea-agents/issues/16151)) ([b29d9d0](https://github.com/hudongxi/rea-agents/commit/b29d9d0a4357df5b1fa33aa591b9a09ff1e3c52f))
+* **deno:** share indexed destination results ([#18515](https://github.com/hudongxi/rea-agents/issues/18515)) ([3cc5e09](https://github.com/hudongxi/rea-agents/commit/3cc5e095171860a0865e41e8e0d38de5d2e01a55))
 * **deno:** share record copying in the reader ([#15641](https://github.com/hudongxi/rea-agents/issues/15641)) ([ecc6ba0](https://github.com/hudongxi/rea-agents/commit/ecc6ba0f96825e86a6277ce3da4b2fcfaf1c6b9a))
 * **deno:** share VFS child range declarations ([#16794](https://github.com/hudongxi/rea-agents/issues/16794)) ([c94607f](https://github.com/hudongxi/rea-agents/commit/c94607feb58a3d88e24d09c29dceac71d4311e88))
 * derive environment order name facts once ([#17701](https://github.com/hudongxi/rea-agents/issues/17701)) ([2dc0956](https://github.com/hudongxi/rea-agents/commit/2dc0956253c4821e9e2fb6c166110cc7e8704dda))
