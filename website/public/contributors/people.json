@@ -1,23 +1,23 @@
 {
   "repository": "morluto/rea",
-  "revision": "912341f1e7dafce2bfa5562d894e0486f38811c7",
-  "updated": "2026-12-14",
+  "revision": "c40ebb5785fe28941905ac9d14d6b84482a15c78",
+  "updated": "2026-12-15",
   "contributors": [
     {
+      "avatar_url": "https://avatars.githubusercontent.com/u/76467478?v=4",
+      "html_url": "https://github.com/morluto",
       "id": 76467478,
       "login": "morluto",
       "type": "User",
-      "html_url": "https://github.com/morluto",
-      "avatar_url": "https://avatars.githubusercontent.com/u/76467478?u=8a96c1f808f07cd860147ae4b87750aec1437ee4&v=4",
-      "commits": 7142
+      "commits": 7143
     },
     {
+      "avatar_url": "https://avatars.githubusercontent.com/u/25068?v=4",
+      "html_url": "https://github.com/vincentkoc",
       "id": 25068,
       "login": "vincentkoc",
       "type": "User",
-      "html_url": "https://github.com/vincentkoc",
-      "avatar_url": "https://avatars.githubusercontent.com/u/25068?u=5d9c466c1faf3fcd96870c8c9b99c7a548415369&v=4",
-      "commits": 3487
+      "commits": 3511
     },
     {
       "id": 342580529,
@@ -49,7 +49,7 @@
       "type": "User",
       "html_url": "https://github.com/claude",
       "avatar_url": "https://avatars.githubusercontent.com/u/81847?u=577eaff0520b33aadc0f9fb6d11f5cdb2dd9486e&v=4",
-      "commits": 786
+      "commits": 787
     },
     {
       "avatar_url": "https://avatars.githubusercontent.com/u/197200901?v=4",
@@ -57,7 +57,7 @@
       "id": 197200901,
       "login": "ShuaixinHuang",
       "type": "User",
-      "commits": 451
+      "commits": 455
     },
     {
       "id": 199161495,
@@ -73,7 +73,7 @@
       "id": 247457381,
       "login": "Plastic-time",
       "type": "User",
-      "commits": 181
+      "commits": 182
     },
     {
       "avatar_url": "https://avatars.githubusercontent.com/u/47457359?v=4",
@@ -84,20 +84,20 @@
       "commits": 104
     },
     {
-      "avatar_url": "https://avatars.githubusercontent.com/u/169027046?v=4",
-      "html_url": "https://github.com/xu91102",
-      "id": 169027046,
-      "login": "xu91102",
-      "type": "User",
-      "commits": 78
-    },
-    {
       "avatar_url": "https://avatars.githubusercontent.com/u/35291372?v=4",
       "html_url": "https://github.com/XiaoBinGan",
       "id": 35291372,
       "login": "XiaoBinGan",
       "type": "User",
-      "commits": 77
+      "commits": 85
+    },
+    {
+      "avatar_url": "https://avatars.githubusercontent.com/u/169027046?v=4",
+      "html_url": "https://github.com/xu91102",
+      "id": 169027046,
+      "login": "xu91102",
+      "type": "User",
+      "commits": 79
     },
     {
       "avatar_url": "https://avatars.githubusercontent.com/u/128062316?v=4",
@@ -113,7 +113,7 @@
       "id": 455140,
       "login": "mvanhorn",
       "type": "User",
-      "commits": 63
+      "commits": 64
     },
     {
       "avatar_url": "https://avatars.githubusercontent.com/u/363964767?v=4",
@@ -121,7 +121,7 @@
       "id": 363964767,
       "login": "ShuaixinHuang01",
       "type": "User",
-      "commits": 60
+      "commits": 63
     },
     {
       "avatar_url": "https://avatars.githubusercontent.com/u/202121119?v=4",
@@ -129,7 +129,7 @@
       "id": 202121119,
       "login": "2SinceJuly",
       "type": "User",
-      "commits": 56
+      "commits": 62
     },
     {
       "avatar_url": "https://avatars.githubusercontent.com/u/247231060?v=4",
@@ -140,12 +140,12 @@
       "commits": 56
     },
     {
-      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
-      "html_url": "https://github.com/apps/github-actions",
       "id": 41898282,
       "login": "github-actions[bot]",
       "type": "Bot",
-      "commits": 55
+      "html_url": "https://github.com/github-actions%5Bbot%5D",
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "commits": 56
     },
     {
       "avatar_url": "https://avatars.githubusercontent.com/u/94890352?v=4",
@@ -268,6 +268,14 @@
       "commits": 19
     },
     {
+      "avatar_url": "https://avatars.githubusercontent.com/u/136615331?v=4",
+      "html_url": "https://github.com/pedrocormann",
+      "id": 136615331,
+      "login": "pedrocormann",
+      "type": "User",
+      "commits": 18
+    },
+    {
       "avatar_url": "https://avatars.githubusercontent.com/u/29498139?v=4",
       "html_url": "https://github.com/Y0UW1SH",
       "id": 29498139,
@@ -289,14 +297,6 @@
       "type": "User",
       "html_url": "https://github.com/Abelo9996",
       "avatar_url": "https://avatars.githubusercontent.com/u/43325291?v=4",
-      "commits": 17
-    },
-    {
-      "avatar_url": "https://avatars.githubusercontent.com/u/136615331?v=4",
-      "html_url": "https://github.com/pedrocormann",
-      "id": 136615331,
-      "login": "pedrocormann",
-      "type": "User",
       "commits": 17
     },
     {
@@ -756,6 +756,14 @@
       "commits": 6
     },
     {
+      "avatar_url": "https://avatars.githubusercontent.com/u/130041734?v=4",
+      "html_url": "https://github.com/heo-hao",
+      "id": 130041734,
+      "login": "heo-hao",
+      "type": "User",
+      "commits": 6
+    },
+    {
       "id": 5654488,
       "login": "larinyo",
       "type": "User",
@@ -784,14 +792,6 @@
       "html_url": "https://github.com/SahinurDEV",
       "id": 68515168,
       "login": "SahinurDEV",
-      "type": "User",
-      "commits": 6
-    },
-    {
-      "avatar_url": "https://avatars.githubusercontent.com/u/130041734?v=4",
-      "html_url": "https://github.com/Shelden-Hao",
-      "id": 130041734,
-      "login": "Shelden-Hao",
       "type": "User",
       "commits": 6
     },
@@ -2236,6 +2236,14 @@
       "commits": 2
     },
     {
+      "avatar_url": "https://avatars.githubusercontent.com/u/136733716?v=4",
+      "html_url": "https://github.com/ShreyanshJain105",
+      "id": 136733716,
+      "login": "ShreyanshJain105",
+      "type": "User",
+      "commits": 2
+    },
+    {
       "avatar_url": "https://avatars.githubusercontent.com/u/67549007?v=4",
       "html_url": "https://github.com/siegfly",
       "id": 67549007,
@@ -2288,6 +2296,14 @@
       "html_url": "https://github.com/umi008",
       "id": 200843810,
       "login": "umi008",
+      "type": "User",
+      "commits": 2
+    },
+    {
+      "avatar_url": "https://avatars.githubusercontent.com/u/73128089?v=4",
+      "html_url": "https://github.com/UzairKhalid-crypto",
+      "id": 73128089,
+      "login": "UzairKhalid-crypto",
       "type": "User",
       "commits": 2
     },
@@ -4356,14 +4372,6 @@
       "commits": 1
     },
     {
-      "avatar_url": "https://avatars.githubusercontent.com/u/136733716?v=4",
-      "html_url": "https://github.com/ShreyanshJain105",
-      "id": 136733716,
-      "login": "ShreyanshJain105",
-      "type": "User",
-      "commits": 1
-    },
-    {
       "avatar_url": "https://avatars.githubusercontent.com/u/121314270?v=4",
       "html_url": "https://github.com/Shreyash021104",
       "id": 121314270,
@@ -4584,14 +4592,6 @@
       "html_url": "https://github.com/uyg7x",
       "id": 128478616,
       "login": "uyg7x",
-      "type": "User",
-      "commits": 1
-    },
-    {
-      "avatar_url": "https://avatars.githubusercontent.com/u/73128089?v=4",
-      "html_url": "https://github.com/UzairKhalid-crypto",
-      "id": 73128089,
-      "login": "UzairKhalid-crypto",
       "type": "User",
       "commits": 1
     },
