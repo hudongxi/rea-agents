@@ -237,6 +237,26 @@ async function verifyInstructionSearch(
       );
 }
 
+async function verifyByteSignature(client, { address, name }) {
+  const signature = await inventoryCall(client, "derive_byte_signature", {
+    address,
+  });
+  const found = await inventoryCall(client, "search_bytes", {
+    pattern: signature.pattern,
+    ...(signature.mask === null ? {} : { mask: signature.mask }),
+    limit: 1000,
+  });
+  if (
+    !found.complete ||
+    found.matches.length !== signature.competing_total + 1 ||
+    !found.matches.some((match) => match.address === address)
+  )
+    throw new Error(
+      `Ghidra byte signature of ${name} disagrees with byte search: ${JSON.stringify(signature)}`,
+    );
+  return signature;
+}
+
 export async function verifyDebugFunctionOperations(
   client,
   { procedures, strings, entry },
@@ -321,6 +341,10 @@ export async function verifyDebugFunctionOperations(
     switchProcedure,
     architecture: instruction.architecture,
   });
+  await verifyByteSignature(client, leaf);
+  await verifyByteSignature(client, switchProcedure);
+  if ((await verifyByteSignature(client, main)).variable_bytes.length === 0)
+    throw new Error("Ghidra byte signature kept every address byte of main");
   const { xrefOwners, xrefOwnerFailures } = await resolveXrefOwners(
     client,
     entryXrefs,

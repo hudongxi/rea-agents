@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -202,6 +203,7 @@ public final class ReaGhidraBridge extends HeadlessScript {
         "read_bytes",
         "search_bytes",
         "search_instructions",
+        "derive_byte_signature",
         "address_to_file_offset",
         "ping",
         "shutdown",
@@ -654,6 +656,7 @@ public final class ReaGhidraBridge extends HeadlessScript {
             case "read_bytes" -> readMemoryBytes(request.params);
             case "search_bytes" -> searchMemoryBytes(request.params, descriptor);
             case "search_instructions" -> searchInstructions(request.params, descriptor);
+            case "derive_byte_signature" -> deriveByteSignature(request.params);
             case "address_to_file_offset" -> addressToFileOffset(request.params);
             case "address_name" -> addressName(request.params);
             case "list_documents" -> listDocuments(request.params);
@@ -1310,21 +1313,7 @@ public final class ReaGhidraBridge extends HeadlessScript {
             selected.addRange(start, end);
         } else {
             scope = "program";
-            List<MemoryBlock> ordered = new ArrayList<>(List.of(currentProgram.getMemory().getBlocks()));
-            ordered.sort(Comparator.comparing(MemoryBlock::getStart));
-            for (MemoryBlock block : ordered) {
-                monitor.checkCancelled();
-                String reason = !block.isLoaded() ? "not_loaded" : block.isOverlay() ? "overlay"
-                    : !block.isInitialized() ? "uninitialized" : null;
-                if (reason == null) {
-                    selected.addRange(block.getStart(), block.getEnd());
-                    continue;
-                }
-                JsonObject row = new JsonObject();
-                row.addProperty("segment", block.getName());
-                row.addProperty("reason", reason);
-                skipped.add(row);
-            }
+            selected = programSearchScope(skipped);
         }
         JsonArray identity = new JsonArray();
         for (String value : new String[] { descriptor.targetSha256, descriptor.profileDigest, mode,
@@ -1461,6 +1450,246 @@ public final class ReaGhidraBridge extends HeadlessScript {
         result.addProperty("truncated", truncated);
         result.addProperty("complete", next == null);
         result.add("next_cursor", next == null ? JsonNull.INSTANCE : GSON.toJsonTree(next));
+        return result;
+    }
+
+    private AddressSet programSearchScope(JsonArray skipped) throws CancelledException {
+        AddressSet selected = new AddressSet();
+        List<MemoryBlock> ordered = new ArrayList<>(List.of(currentProgram.getMemory().getBlocks()));
+        ordered.sort(Comparator.comparing(MemoryBlock::getStart));
+        for (MemoryBlock block : ordered) {
+            monitor.checkCancelled();
+            String reason = !block.isLoaded() ? "not_loaded" : block.isOverlay() ? "overlay"
+                : !block.isInitialized() ? "uninitialized" : null;
+            if (reason == null) {
+                selected.addRange(block.getStart(), block.getEnd());
+                continue;
+            }
+            JsonObject row = new JsonObject();
+            row.addProperty("segment", block.getName());
+            row.addProperty("reason", reason);
+            skipped.add(row);
+        }
+        return selected;
+    }
+
+    private JsonObject containingProcedure(Address address) {
+        Function function = currentProgram.getFunctionManager().getFunctionContaining(address);
+        if (function == null) return null;
+        JsonObject procedure = new JsonObject();
+        procedure.addProperty("address", canonicalAddress(function.getEntryPoint()));
+        procedure.addProperty("name", function.getName(true));
+        return procedure;
+    }
+
+    private static final int LISTED_SIGNATURE_COMPETITORS = 100;
+
+    private static String addressReason(byte[] code, Address target) {
+        return encodesAddress(code, target) ? "absolute_address" : "pc_relative";
+    }
+
+    private Set<Long> referencedPages(Function owner) throws CancelledException {
+        Set<Long> pages = new HashSet<>();
+        if (owner == null) return pages;
+        InstructionIterator instructions = currentProgram.getListing().getInstructions(owner.getBody(), true);
+        while (instructions.hasNext()) {
+            monitor.checkCancelled();
+            for (Reference reference : instructions.next().getReferencesFrom())
+                if (reference.getToAddress().isMemoryAddress())
+                    pages.add(reference.getToAddress().getOffset() & ~0xfffL);
+        }
+        pages.remove(0L);
+        return pages;
+    }
+
+    private static String scalarAddressReason(byte[] code, Scalar scalar, List<Address> targets, Set<Long> pages) {
+        for (Address target : targets) {
+            if (target.getOffset() == scalar.getUnsignedValue()) return addressReason(code, target);
+            if (((target.getOffset() - scalar.getUnsignedValue()) & 0xfff) == 0) return "address_part";
+        }
+        return pages.contains(scalar.getUnsignedValue()) ? "address_part" : null;
+    }
+
+    private static boolean encodesAddress(byte[] code, Address target) {
+        for (int width : new int[] { 8, 4 }) {
+            long value = target.getOffset();
+            if (width == 4 && value >>> 32 != 0) continue;
+            for (int at = 0; at + width <= code.length; at++) {
+                boolean little = true;
+                boolean big = true;
+                for (int index = 0; index < width; index++) {
+                    byte expected = (byte) (value >>> (8 * index));
+                    little &= code[at + index] == expected;
+                    big &= code[at + width - 1 - index] == expected;
+                }
+                if (little || big) return true;
+            }
+        }
+        return false;
+    }
+
+    private void maskAddressBytes(
+        Instruction instruction, Set<Long> pages, byte[] code, byte[] mask, String[] reasons
+    ) {
+        List<Address> targets = new ArrayList<>();
+        for (Reference reference : instruction.getReferencesFrom())
+            if (reference.getToAddress().isMemoryAddress()) targets.add(reference.getToAddress());
+        byte[] operandBits = new byte[code.length];
+        for (int operand = 0; operand < instruction.getNumOperands(); operand++) {
+            String reason = null;
+            for (Object object : instruction.getOpObjects(operand)) {
+                if (object instanceof Address address) reason = addressReason(code, address);
+                else if (reason == null && object instanceof Scalar scalar)
+                    reason = scalarAddressReason(code, scalar, targets, pages);
+            }
+            byte[] bits = instruction.getPrototype().getOperandValueMask(operand).getBytes();
+            for (int index = 0; index < Math.min(bits.length, code.length); index++) {
+                operandBits[index] |= bits[index];
+                if (reason == null || bits[index] == 0) continue;
+                mask[index] &= ~bits[index];
+                reasons[index] = reason;
+            }
+        }
+        Iterator<Relocation> relocations = currentProgram.getRelocationTable()
+            .getRelocations(new AddressSet(instruction.getMinAddress(), instruction.getMaxAddress()));
+        while (relocations.hasNext()) {
+            Relocation relocation = relocations.next();
+            int low = (int) relocation.getAddress().subtract(instruction.getMinAddress());
+            int high = relocation.getLength() <= 0 ? code.length : Math.min(code.length, low + relocation.getLength());
+            for (int index = low; index < high; index++) {
+                mask[index] &= operandBits[index] == 0 ? 0 : ~operandBits[index];
+                reasons[index] = "relocation";
+            }
+        }
+    }
+
+    private JsonObject deriveByteSignature(JsonObject params) throws Exception {
+        requireKeys(params, Set.of("document", "address", "min_length", "max_length"));
+        requireDocument(params);
+        Address start = requireAddress(params, "address");
+        int maxLength = requireBoundedInteger(params, "max_length", 1, Integer.MAX_VALUE);
+        int minLength = requireBoundedInteger(params, "min_length", 1, maxLength);
+        JsonArray skipped = new JsonArray();
+        AddressSet scope = programSearchScope(skipped);
+        if (!scope.contains(start))
+            throw new RequestFailure("invalid_request", "The address is outside loaded, initialized, non-overlay memory");
+        Function owner = currentProgram.getFunctionManager().getFunctionContaining(start);
+        ByteArrayOutputStream codeBytes = new ByteArrayOutputStream();
+        ByteArrayOutputStream maskBytes = new ByteArrayOutputStream();
+        List<String> reasons = new ArrayList<>();
+        List<Integer> ends = new ArrayList<>();
+        Instruction instruction = currentProgram.getListing().getInstructionAt(start);
+        if (instruction == null)
+            throw new RequestFailure("invalid_request",
+                "No analyzed instruction starts at this address. Use an instruction address, such as a function entry.");
+        Set<Long> pages = referencedPages(owner);
+        String limitedBy = "code_end";
+        while (instruction != null) {
+            monitor.checkCancelled();
+            byte[] code = instruction.getBytes();
+            if (code.length > maxLength - codeBytes.size()) {
+                limitedBy = "max_length";
+                break;
+            }
+            byte[] mask = new byte[code.length];
+            Arrays.fill(mask, (byte) 0xff);
+            String[] why = new String[code.length];
+            maskAddressBytes(instruction, pages, code, mask, why);
+            codeBytes.writeBytes(code);
+            maskBytes.writeBytes(mask);
+            reasons.addAll(Arrays.asList(why));
+            ends.add(codeBytes.size());
+            Address following = instruction.getMaxAddress().next();
+            instruction = following != null && scope.contains(following) &&
+                Objects.equals(owner, currentProgram.getFunctionManager().getFunctionContaining(following))
+                ? currentProgram.getListing().getInstructionAt(following) : null;
+        }
+        if (ends.isEmpty())
+            throw new RequestFailure("invalid_request", "max_length is shorter than the first instruction");
+        byte[] bytes = codeBytes.toByteArray();
+        byte[] masks = maskBytes.toByteArray();
+        boolean constrained = false;
+        for (int index = 0; index < bytes.length; index++) {
+            bytes[index] &= masks[index];
+            constrained |= masks[index] != 0;
+        }
+        if (!constrained)
+            throw new RequestFailure("invalid_request", "The code at this address has no fixed bytes within max_length");
+
+        int selected = 0;
+        while (selected < ends.size() - 1 && ends.get(selected) < minLength) selected++;
+        JsonArray competing = new JsonArray();
+        long competitors = 0;
+        long searched = 0;
+        for (AddressRange range : scope.getAddressRanges()) {
+            Address high = range.getMaxAddress();
+            Address at = range.getMinAddress();
+            searched = Math.addExact(searched, range.getLength());
+            while (at != null && at.compareTo(high) <= 0 && high.subtract(at) >= ends.get(selected) - 1L) {
+                monitor.checkCancelled();
+                int length = ends.get(selected);
+                Address found = currentProgram.getMemory().findBytes(at, high.subtract(length - 1L),
+                    Arrays.copyOf(bytes, length), Arrays.copyOf(masks, length), true, monitor);
+                monitor.checkCancelled();
+                if (found == null || high.subtract(found) < length - 1L) break;
+                at = found.next();
+                if (found.equals(start)) continue;
+                byte[] other = new byte[(int) Math.min(bytes.length, high.subtract(found) + 1)];
+                int read = currentProgram.getMemory().getBytes(found, other);
+                int same = length;
+                while (same < read && (other[same] & masks[same]) == bytes[same]) same++;
+                if (same < bytes.length) {
+                    while (ends.get(selected) <= same) selected++;
+                    continue;
+                }
+                selected = ends.size() - 1;
+                competitors++;
+                if (competing.size() == LISTED_SIGNATURE_COMPETITORS) continue;
+                JsonObject match = new JsonObject();
+                match.addProperty("address", canonicalAddress(found));
+                JsonObject procedure = containingProcedure(found);
+                match.add("procedure", procedure == null ? JsonNull.INSTANCE : procedure);
+                competing.add(match);
+            }
+        }
+        int length = ends.get(selected);
+        while (length > 1 && masks[length - 1] == 0) length--;
+        StringBuilder pattern = new StringBuilder();
+        boolean partial = false;
+        JsonArray variable = new JsonArray();
+        JsonObject open = null;
+        for (int index = 0; index < length; index++) {
+            boolean wildcard = masks[index] == 0;
+            partial |= !wildcard && masks[index] != (byte) 0xff;
+            pattern.append(wildcard ? "??" : bytesHex(new byte[] { bytes[index] }));
+            String reason = masks[index] == (byte) 0xff ? null : reasons.get(index);
+            if (reason == null) {
+                open = null;
+                continue;
+            }
+            if (open == null || !open.get("reason").getAsString().equals(reason)) {
+                open = new JsonObject();
+                open.addProperty("offset", index);
+                open.addProperty("length", 0);
+                open.addProperty("reason", reason);
+                variable.add(open);
+            }
+            open.addProperty("length", open.get("length").getAsInt() + 1);
+        }
+        JsonObject result = new JsonObject();
+        result.addProperty("address", canonicalAddress(start));
+        JsonObject procedure = containingProcedure(start);
+        result.add("procedure", procedure == null ? JsonNull.INSTANCE : procedure);
+        result.addProperty("status", competitors == 0 ? "unique" : "ambiguous");
+        result.addProperty("pattern", pattern.toString());
+        result.add("mask", partial ? GSON.toJsonTree(bytesHex(Arrays.copyOf(masks, length))) : JsonNull.INSTANCE);
+        result.addProperty("length", length);
+        result.add("limited_by", competitors == 0 ? JsonNull.INSTANCE : GSON.toJsonTree(limitedBy));
+        result.add("variable_bytes", variable);
+        result.add("competing", competing);
+        result.addProperty("competing_total", competitors);
+        result.addProperty("searched_bytes", searched);
+        result.add("skipped_blocks", skipped);
         return result;
     }
 
